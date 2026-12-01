@@ -32,7 +32,6 @@ import type { IPartyProfileCommissionRule } from '@/modules/partyProfiles/types'
 import { getProductAvailabilityQuery } from '@/modules/productProfile/utils';
 import type { PurposeRateType } from '@/modules/purpose/types/purposeTypes';
 import {
-  PassengerEntityTypeEnum,
   PassengerNationalityTypeEnum,
   PassengerResidentStatusEnum,
 } from '@/modules/passengers/types/passengerTypes';
@@ -41,7 +40,7 @@ import type {
   PassengerResidentStatus,
 } from '@/modules/passengers/types/passengerTypes';
 import { mapPassengerSnapshotToPurchaseFormValues } from '@/modules/passengers/utils/passengerAmlUtils';
-import { partyProfileApi, passengersApi } from '@/api';
+import { passengersApi } from '@/api';
 import type { IDealCoverRate } from '@/api/dealCoverRate';
 import { TOUR_PASSENGER_TEXT } from '../constants/tourPassengerConstants';
 import type { ITransactionPaymentDetailFormRow } from '@/components/forms/TransactionPaymentDetailsFieldArray/transactionPaymentDetailsTypes';
@@ -261,14 +260,54 @@ const setPurchaseValue = (
   form.setValue(name, value, options);
 };
 
-/** Apply deal party + purpose + passenger identity onto the purchase/sale form. */
+const isPurchaseFormFieldBlank = (
+  form: { getValues: () => IPurchaseFormValues },
+  name: keyof IPurchaseFormValues
+) => {
+  const current = form.getValues()[name];
+  if (typeof current === 'boolean') {
+    return false;
+  }
+  return !String(current ?? '').trim();
+};
+
+const setPurchaseValueIfBlank = (
+  form: {
+    setValue: (name: string, value: unknown, options?: QuietSetValueOptions) => void;
+    getValues: () => IPurchaseFormValues;
+  },
+  name: keyof IPurchaseFormValues,
+  value: unknown,
+  options?: QuietSetValueOptions
+) => {
+  if (value === undefined || value === null || value === '') {
+    return;
+  }
+  if (!isPurchaseFormFieldBlank(form, name)) {
+    return;
+  }
+  setPurchaseValue(
+    form,
+    name,
+    value,
+    options ?? {
+      shouldDirty: true,
+      shouldTouch: false,
+      shouldValidate: false,
+    }
+  );
+};
+
+/**
+ * Fill blank passenger fields from the selected TT deal.
+ * Never overwrites filled passenger fields. Never changes party or purpose.
+ */
 export const applyTtDealCoverPassengerAndParty = async (
   form: {
     setValue: (name: string, value: unknown, options?: QuietSetValueOptions) => void;
     getValues: () => IPurchaseFormValues;
   },
-  deal: IDealCoverRate,
-  purchasePageType: PurchasePageType | null
+  deal: IDealCoverRate
 ) => {
   const quietOptions: QuietSetValueOptions = {
     shouldDirty: true,
@@ -276,263 +315,70 @@ export const applyTtDealCoverPassengerAndParty = async (
     shouldValidate: false,
   };
 
-  if (deal.purposeId) {
-    setPurchaseValue(form, 'purposeId', deal.purposeId, quietOptions);
-  }
-
-  if (deal.passengerPan) {
-    setPurchaseValue(form, 'panNumber', deal.passengerPan, quietOptions);
-  }
-  if (deal.passengerPanHolder) {
-    setPurchaseValue(
-      form,
-      'panHolderName',
-      deal.passengerPanHolder,
-      quietOptions
-    );
-  }
-  if (deal.passengerPanDob) {
-    setPurchaseValue(
-      form,
-      'panDob',
-      String(deal.passengerPanDob).slice(0, 10),
-      quietOptions
-    );
-  }
-  if (deal.passengerPassport) {
-    setPurchaseValue(
-      form,
-      'passportNumber',
-      deal.passengerPassport,
-      quietOptions
-    );
-  }
-  if (deal.passengerName) {
-    setPurchaseValue(
-      form,
-      'passportPassengerName',
-      deal.passengerName,
-      quietOptions
-    );
-  }
-  if (deal.passengerId) {
-    setPurchaseValue(form, 'passengerId', deal.passengerId, quietOptions);
-  }
-
-  if (deal.partyProfileId) {
-    setPurchaseValue(form, 'partyProfileId', deal.partyProfileId, quietOptions);
-    setPurchaseValue(
-      form,
-      'partyProfileCode',
-      deal.partyProfileSnapshot?.code ?? '',
-      quietOptions
-    );
-    setPurchaseValue(
-      form,
-      'partyProfileName',
-      deal.partyProfileSnapshot?.name ??
-        deal.partyProfileSnapshot?.label ??
-        '',
-      quietOptions
-    );
-
-    try {
-      const party = await partyProfileApi.getPartyProfileById(
-        deal.partyProfileId
-      );
-      if (party) {
-        setPurchaseValue(form, 'partyProfileCode', party.code || '', quietOptions);
-        setPurchaseValue(form, 'partyProfileName', party.name || '', quietOptions);
-        setPurchaseValue(
-          form,
-          'partyProfileEmail',
-          party.email || '',
-          quietOptions
-        );
-        setPurchaseValue(
-          form,
-          'partyProfilePhoneNo',
-          party.phoneNo || '',
-          quietOptions
-        );
-        setPurchaseValue(
-          form,
-          'partyProfileAddress1',
-          party.address1 || '',
-          quietOptions
-        );
-        setPurchaseValue(
-          form,
-          'partyProfileAddress2',
-          party.address2 || '',
-          quietOptions
-        );
-        setPurchaseValue(
-          form,
-          'partyProfileAddress3',
-          party.address3 || '',
-          quietOptions
-        );
-        setPurchaseValue(
-          form,
-          'partyProfileCity',
-          party.city || '',
-          quietOptions
-        );
-        setPurchaseValue(
-          form,
-          'partyProfilePinCode',
-          party.pinCode || '',
-          quietOptions
-        );
-        setPurchaseValue(
-          form,
-          'partyProfilePanNo',
-          party.panNo || '',
-          quietOptions
-        );
-        setPurchaseValue(
-          form,
-          'partyProfileGstNo',
-          party.gstNo || '',
-          quietOptions
-        );
-        setPurchaseValue(
-          form,
-          'partyProfileGstStateName',
-          party.gstStateName || '',
-          quietOptions
-        );
-        setPurchaseValue(
-          form,
-          'partyProfileStateName',
-          party.stateName || '',
-          quietOptions
-        );
-        setPurchaseValue(
-          form,
-          'partyProfileContactName',
-          party.contactName || '',
-          quietOptions
-        );
-        setPurchaseValue(
-          form,
-          'partyProfileApplyTax',
-          Boolean(party.applyTax),
-          quietOptions
-        );
-
-        if (isCorporateIndividualPurchasePage(purchasePageType)) {
-          const nextType = party.isIndividual
-            ? TransactionPartyProfileTypeEnum.INDIVIDUAL
-            : TransactionPartyProfileTypeEnum.CORPORATE;
-          setPurchaseValue(
-            form,
-            'transactionPartyProfileType',
-            nextType,
-            quietOptions
-          );
-          setPurchaseValue(
-            form,
-            'entityType',
-            party.isIndividual
-              ? PassengerEntityTypeEnum.INDIVIDUAL
-              : PassengerEntityTypeEnum.CORPORATE,
-            quietOptions
-          );
-        } else {
-          const pageEntity = getPurchasePageEntityType(purchasePageType);
-          if (pageEntity) {
-            setPurchaseValue(form, 'entityType', pageEntity, quietOptions);
-          }
-        }
-
-        // Corporate non-individual: fill PAN from party when deal has none.
-        if (!party.isIndividual) {
-          const current = form.getValues();
-          if (!String(current.panNumber ?? '').trim() && party.panNo) {
-            setPurchaseValue(form, 'panNumber', party.panNo, quietOptions);
-          }
-          if (
-            !String(current.panHolderName ?? '').trim() &&
-            (party.panName || party.name)
-          ) {
-            setPurchaseValue(
-              form,
-              'panHolderName',
-              party.panName || party.name,
-              quietOptions
-            );
-          }
-          if (!String(current.panDob ?? '').trim() && party.panDob) {
-            setPurchaseValue(
-              form,
-              'panDob',
-              String(party.panDob).slice(0, 10),
-              quietOptions
-            );
-          }
-        }
-      }
-    } catch {
-      // Snapshot fields above are enough if party fetch fails.
-    }
-  }
+  setPurchaseValueIfBlank(form, 'panNumber', deal.passengerPan, quietOptions);
+  setPurchaseValueIfBlank(
+    form,
+    'panHolderName',
+    deal.passengerPanHolder,
+    quietOptions
+  );
+  setPurchaseValueIfBlank(
+    form,
+    'panDob',
+    deal.passengerPanDob ? String(deal.passengerPanDob).slice(0, 10) : '',
+    quietOptions
+  );
+  setPurchaseValueIfBlank(
+    form,
+    'passportNumber',
+    deal.passengerPassport,
+    quietOptions
+  );
+  setPurchaseValueIfBlank(
+    form,
+    'passportPassengerName',
+    deal.passengerName,
+    quietOptions
+  );
+  setPurchaseValueIfBlank(form, 'passengerId', deal.passengerId, quietOptions);
 
   const pan = String(deal.passengerPan ?? '').trim();
   const passport = String(deal.passengerPassport ?? '').trim();
-  if (pan || passport) {
-    try {
-      const lookup = await passengersApi.lookupIdentity({
-        ...(pan ? { panNumber: pan } : {}),
-        ...(passport ? { passportNumber: passport } : {}),
-      });
-      if (lookup.found && lookup.passenger) {
-        const mapped = mapPassengerSnapshotToPurchaseFormValues(
-          lookup.passenger
-        );
-        const identityKeys = new Set([
-          'panNumber',
-          'panHolderName',
-          'panDob',
-          'passportNumber',
-          'passportPassengerName',
-        ]);
-        for (const [fieldName, fieldValue] of Object.entries(mapped)) {
-          if (fieldValue === undefined || fieldValue === '') continue;
-          const current = form.getValues()[
-            fieldName as keyof IPurchaseFormValues
-          ];
-          if (
-            typeof current === 'string' &&
-            String(current).trim() &&
-            identityKeys.has(fieldName)
-          ) {
-            continue;
-          }
-          setPurchaseValue(
-            form,
-            fieldName as keyof IPurchaseFormValues,
-            fieldValue,
-            quietOptions
-          );
-        }
-        if (lookup.passenger.id) {
-          setPurchaseValue(
-            form,
-            'passengerId',
-            String(lookup.passenger.id),
-            quietOptions
-          );
-        }
-      }
-    } catch {
-      // Keep deal-sourced identity if lookup fails.
-    }
+  if (!pan && !passport) {
+    return;
   }
 
-  // Do not mark captured — user may still complete travel / issue fields.
-  setPurchaseValue(form, 'passengerInfoCaptured', false, quietOptions);
+  try {
+    const lookup = await passengersApi.lookupIdentity({
+      ...(pan ? { panNumber: pan } : {}),
+      ...(passport ? { passportNumber: passport } : {}),
+    });
+    if (!lookup.found || !lookup.passenger) {
+      return;
+    }
+
+    const mapped = mapPassengerSnapshotToPurchaseFormValues(lookup.passenger);
+    const skipKeys = new Set(['passengerInfoCaptured', 'isPep']);
+    for (const [fieldName, fieldValue] of Object.entries(mapped)) {
+      if (skipKeys.has(fieldName)) {
+        continue;
+      }
+      setPurchaseValueIfBlank(
+        form,
+        fieldName as keyof IPurchaseFormValues,
+        fieldValue,
+        quietOptions
+      );
+    }
+    setPurchaseValueIfBlank(
+      form,
+      'passengerId',
+      lookup.passenger.id ? String(lookup.passenger.id) : '',
+      quietOptions
+    );
+  } catch {
+    // Keep any deal-sourced blank fills if lookup fails.
+  }
 };
 
 export const filterTradableActiveCurrencies = (

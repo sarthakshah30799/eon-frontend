@@ -104,9 +104,9 @@ export const AVAILABLE_ADVANCE_TEXT = {
       ? `${count} available advance${count === 1 ? '' : 's'} against ${accountLabel}. Select one or more to apply against remaining ${remainingAmount}.`
       : `${count} available advance${count === 1 ? '' : 's'} for this party. Select one or more to apply against remaining ${remainingAmount}.`,
   empty:
-    'No available advances found for this party, account, and payment mode.',
+    'No available advances found for this party, PAN, account, and payment mode.',
   missingContext:
-    'Select party, branch, counter, and transaction date before choosing an advance.',
+    'Select party, enter a valid passenger PAN, and set branch, counter, and transaction date before choosing an advance.',
   searchPlaceholder: 'Search voucher number or account',
   number: 'Voucher No',
   date: 'Date',

@@ -1,4 +1,9 @@
 import * as yup from 'yup';
+import {
+  getPassengerPanNumberFormatError,
+  getPassengerPassportNumberFormatError,
+} from '@/modules/passengers/utils/passengerIdentityRules';
+import { PASSENGER_IDENTITY_TEXT } from '@/modules/passengers/constants/passengerConstants';
 
 export const dealCoverRateSchema = yup.object({
   branchId: yup.string().required('Branch is required'),
@@ -10,10 +15,26 @@ export const dealCoverRateSchema = yup.object({
   marketingExecutiveId: yup.string().optional(),
   passengerName: yup.string().trim().required('Passenger name is required'),
   passengerId: yup.string().optional(),
-  passengerPan: yup.string().optional(),
+  passengerPan: yup
+    .string()
+    .trim()
+    .optional()
+    .test(
+      'passenger-pan-format',
+      PASSENGER_IDENTITY_TEXT.panNumberInvalid,
+      value => !getPassengerPanNumberFormatError(value)
+    ),
   passengerPanHolder: yup.string().optional(),
   passengerPanDob: yup.string().optional(),
-  passengerPassport: yup.string().optional(),
+  passengerPassport: yup
+    .string()
+    .trim()
+    .optional()
+    .test(
+      'passenger-passport-format',
+      PASSENGER_IDENTITY_TEXT.passportNumberInvalid,
+      value => !getPassengerPassportNumberFormatError(value)
+    ),
   purposeId: yup.string().required('Purpose is required'),
   subpurposeId: yup.string().optional(),
   currencyId: yup.string().required('Currency is required'),

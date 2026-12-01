@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useFormContext, useWatch, type FieldPath } from 'react-hook-form';
+import { toast } from 'react-hot-toast';
+import { isCompleteValidPanNumber } from '@/modules/passengers/utils/passengerIdentityRules';
 import {
   FormFieldAsyncSelect,
   FormFieldInput,
@@ -155,6 +157,10 @@ export const PurchaseTransactionRowCell = ({
   const productId = useWatch({
     control: form.control,
     name: fieldPath('productId'),
+  });
+  const passengerPanNumber = useWatch({
+    control: form.control,
+    name: 'panNumber',
   });
   const transactionType = useWatch({
     control: form.control,
@@ -688,7 +694,7 @@ export const PurchaseTransactionRowCell = ({
         });
       }
     }
-  }, [fieldPath, form, selectedProduct]);
+  }, [fieldPath, form, isTpProduct, selectedProduct]);
 
   useEffect(() => {
     const isIssuerOrMiscSale =
@@ -1247,7 +1253,15 @@ export const PurchaseTransactionRowCell = ({
               )}
               placeholder="Select deal"
               disabled={disabled || !productId}
-              onClick={() => setTtDealPickerOpen(true)}
+              onClick={() => {
+                if (!isCompleteValidPanNumber(passengerPanNumber)) {
+                  toast.error(
+                    'Enter a valid passenger PAN before selecting a TT deal.'
+                  );
+                  return;
+                }
+                setTtDealPickerOpen(true);
+              }}
               buttonPosition="bottom"
             />
           </div>
@@ -1538,6 +1552,7 @@ export const PurchaseTransactionRowCell = ({
         open={ttDealPickerOpen}
         branchId={String(branchId || '')}
         productId={String(productId || '')}
+        passengerPan={String(passengerPanNumber ?? '')}
         excludeDealIds={(allTransactions ?? [])
           .map((row, index) =>
             index === rowIndex ? '' : String(row.dealCoverId || '')
@@ -1646,33 +1661,31 @@ export const PurchaseTransactionRowCell = ({
 
           setTtDealPickerOpen(false);
 
-          void applyTtDealCoverPassengerAndParty(
-            form as never,
-            deal,
-            purchasePageType ?? null
-          ).finally(() => {
-            form.clearErrors([
-              'panNumber',
-              'panHolderName',
-              'panDob',
-              'passportNumber',
-              'passportPassengerName',
-              'passportIssueAt',
-              'passportIssueDate',
-              'passportExpiryDate',
-              'countryId',
-              'panHolderRelationType',
-              'travelCountryId',
-              'partyProfileId',
-              'purposeId',
-              'transactionPartyProfileType',
-              fieldPath('dealCoverId'),
-              fieldPath('quantity'),
-              fieldPath('productId'),
-              fieldPath('currencyId'),
-              fieldPath('issuerPartyProfileId'),
-            ]);
-          });
+          void applyTtDealCoverPassengerAndParty(form as never, deal).finally(
+            () => {
+              form.clearErrors([
+                'panNumber',
+                'panHolderName',
+                'panDob',
+                'passportNumber',
+                'passportPassengerName',
+                'passportIssueAt',
+                'passportIssueDate',
+                'passportExpiryDate',
+                'countryId',
+                'panHolderRelationType',
+                'travelCountryId',
+                'partyProfileId',
+                'purposeId',
+                'transactionPartyProfileType',
+                fieldPath('dealCoverId'),
+                fieldPath('quantity'),
+                fieldPath('productId'),
+                fieldPath('currencyId'),
+                fieldPath('issuerPartyProfileId'),
+              ]);
+            }
+          );
         }}
       />
     </TransactionItemRowShell>

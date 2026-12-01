@@ -12,9 +12,31 @@ import { PASSENGER_IDENTITY_TEXT } from '../constants/passengerConstants';
 export const PASSPORT_NUMBER_PATTERN = /^[A-Z0-9]{8}$/i;
 export const TRAVEL_TICKET_NUMBER_PATTERN = /^\d{13}$/;
 export const AADHAAR_NUMBER_PATTERN = /^\d{12}$/;
+export const PAN_NUMBER_PATTERN = /^[A-Z]{5}[0-9]{4}[A-Z]$/i;
 
 const hasIdentityFieldValue = (value?: string | null) =>
   Boolean(String(value ?? '').trim());
+
+export const getPassengerPanNumberFormatError = (
+  panNumber?: string | null
+) => {
+  if (!hasIdentityFieldValue(panNumber)) {
+    return undefined;
+  }
+
+  if (!PAN_NUMBER_PATTERN.test(String(panNumber).trim())) {
+    return PASSENGER_IDENTITY_TEXT.panNumberInvalid;
+  }
+
+  return undefined;
+};
+
+export const isValidPanNumberFormat = (value?: string | null) =>
+  !getPassengerPanNumberFormatError(value);
+
+/** True only when a value is present and matches Indian PAN format. */
+export const isCompleteValidPanNumber = (value?: string | null) =>
+  hasIdentityFieldValue(value) && isValidPanNumberFormat(value);
 
 export const isPassengerTravelTicketFieldVisible = (values: {
   transactionType?: string | null;
@@ -87,6 +109,13 @@ export const getPassengerOtherDocumentNumberFormatError = (
     return PASSENGER_IDENTITY_TEXT.aadhaarNumberInvalid;
   }
 
+  if (
+    normalizedType === PassengerOtherIdProofTypeEnum.PAN &&
+    !isValidPanNumberFormat(documentNumber)
+  ) {
+    return PASSENGER_IDENTITY_TEXT.panNumberInvalid;
+  }
+
   return undefined;
 };
 
@@ -94,6 +123,8 @@ type PassengerDetailsFormatValues = {
   purchasePageType?: PurchasePageType | null;
   transactionType?: string | null;
   entityType?: string | null;
+  panNumber?: string | null;
+  paidByPanNumber?: string | null;
   passportNumber?: string | null;
   travelTicketNo?: string | null;
   otherDocuments?: Array<{
@@ -111,6 +142,26 @@ export const applyPassengerDetailsFormatErrors = (
   }
 
   let isValid = true;
+
+  const panFormatError = getPassengerPanNumberFormatError(values.panNumber);
+  if (panFormatError) {
+    setError('panNumber', {
+      type: 'manual',
+      message: panFormatError,
+    });
+    isValid = false;
+  }
+
+  const paidByPanFormatError = getPassengerPanNumberFormatError(
+    values.paidByPanNumber
+  );
+  if (paidByPanFormatError) {
+    setError('paidByPanNumber', {
+      type: 'manual',
+      message: paidByPanFormatError,
+    });
+    isValid = false;
+  }
 
   const passportFormatError = getPassengerPassportNumberFormatError(
     values.passportNumber
@@ -386,6 +437,11 @@ export const isIndianPassengerIdentitySatisfied = (
 };
 
 export const getPassengerPanNumberError = (values: PassengerIdentityValues) => {
+  const formatError = getPassengerPanNumberFormatError(values.panNumber);
+  if (formatError) {
+    return formatError;
+  }
+
   if (trim(values.panNumber)) {
     return undefined;
   }

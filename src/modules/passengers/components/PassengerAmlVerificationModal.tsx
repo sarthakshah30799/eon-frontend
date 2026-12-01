@@ -40,6 +40,7 @@ import {
   applyPassengerTransactionDateOrderErrors,
   getPassengerArrivalDateOrderError,
   getPassengerDepartureDateOrderError,
+  getPassengerPanNumberFormatError,
   getPassengerPassportNumberFormatError,
   getPassengerOtherDocumentNumberFormatError,
   getTravelTicketNumberFormatError,
@@ -1219,7 +1220,13 @@ export const PassengerAmlVerificationModal = ({
         getFirstFormErrorMessage(form.formState.errors) ||
           'Please review the highlighted passenger details.'
       );
-      if (
+      if (getPassengerPanNumberFormatError(currentValues.panNumber)) {
+        form.setFocus('panNumber');
+      } else if (
+        getPassengerPanNumberFormatError(currentValues.paidByPanNumber)
+      ) {
+        form.setFocus('paidByPanNumber');
+      } else if (
         getPassengerPassportNumberFormatError(currentValues.passportNumber)
       ) {
         form.setFocus('passportNumber');

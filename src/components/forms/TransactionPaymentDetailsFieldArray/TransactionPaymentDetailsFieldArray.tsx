@@ -198,6 +198,10 @@ const PaymentDetailRow = ({
     control: form.control,
     name: 'partyProfileId',
   }) as string | undefined;
+  const panNumber = useWatch({
+    control: form.control,
+    name: 'panNumber',
+  }) as string | undefined;
   const transactionDate = useWatch({
     control: form.control,
     name: 'transactionDate',
@@ -247,9 +251,15 @@ const PaymentDetailRow = ({
   const advanceType = isSale ? 'RECEIPT' : 'PAYMENT';
   const advancePaymentMethod: 'CASH' | 'CHEQUE' =
     paymentMethod === TransactionPaymentMethodEnum.CASH ? 'CASH' : 'CHEQUE';
+  const normalizedAdvancePan = String(panNumber ?? '')
+    .trim()
+    .toUpperCase();
+  const hasValidAdvancePan =
+    /^[A-Z]{5}[0-9]{4}[A-Z]$/.test(normalizedAdvancePan);
   const advanceQueryParams = useMemo(
     () => ({
       partyProfileId: partyProfileId ?? '',
+      panNumber: normalizedAdvancePan,
       branchId: resolvedBranchId ?? '',
       counterId: counterId ?? '',
       transactionDate: transactionDate ?? '',
@@ -258,6 +268,7 @@ const PaymentDetailRow = ({
     [
       advancePaymentMethod,
       counterId,
+      normalizedAdvancePan,
       partyProfileId,
       resolvedBranchId,
       transactionDate,
@@ -265,6 +276,7 @@ const PaymentDetailRow = ({
   );
   const canLoadAdvances = Boolean(
     partyProfileId &&
+    hasValidAdvancePan &&
     resolvedBranchId &&
     counterId &&
     transactionDate &&

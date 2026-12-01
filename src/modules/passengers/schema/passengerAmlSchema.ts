@@ -17,6 +17,7 @@ import {
 } from '../utils/passengerOtherDocumentRules';
 import {
   getPassengerOtherDocumentNumberFormatError,
+  getPassengerPanNumberFormatError,
   getPassengerPassportNumberFormatError,
 } from '../utils/passengerIdentityRules';
 import { PASSENGER_IDENTITY_TEXT } from '../constants/passengerConstants';
@@ -119,12 +120,18 @@ export const createPassengerPanVerificationSchema = () =>
         ) as PassengerNationalityType[]
       )
       .required(),
-    panNumber: optionalText().when(['entityType', 'nationalityType'], {
-      is: (entityType: string, nationalityType: string) =>
-        isPanValidationRequired({ entityType, nationalityType }),
-      then: () => requiredText('PAN number is required'),
-      otherwise: schema => schema.default(''),
-    }),
+    panNumber: optionalText()
+      .when(['entityType', 'nationalityType'], {
+        is: (entityType: string, nationalityType: string) =>
+          isPanValidationRequired({ entityType, nationalityType }),
+        then: () => requiredText('PAN number is required'),
+        otherwise: schema => schema.default(''),
+      })
+      .test(
+        'pan-format',
+        PASSENGER_IDENTITY_TEXT.panNumberInvalid,
+        value => !getPassengerPanNumberFormatError(value)
+      ),
     panHolderName: optionalText().when(['entityType', 'nationalityType'], {
       is: (entityType: string, nationalityType: string) =>
         isPanValidationRequired({ entityType, nationalityType }),

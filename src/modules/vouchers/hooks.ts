@@ -27,12 +27,16 @@ export const useVoucherNextNumber = (type: VoucherType, branchId: string) =>
   });
 export type AvailableAdvanceQueryParams = {
   partyProfileId: string;
+  panNumber: string;
   branchId: string;
   counterId: string;
   transactionDate: string;
   paymentMethod: 'CASH' | 'CHEQUE';
   excludeTransactionId?: string;
 };
+
+const isValidOutstandingPan = (value?: string | null) =>
+  /^[A-Z]{5}[0-9]{4}[A-Z]$/i.test(String(value ?? '').trim());
 
 export const useAvailableAdvances = (
   type: 'RECEIPT' | 'PAYMENT',
@@ -46,6 +50,7 @@ export const useAvailableAdvances = (
       enabled &&
       Boolean(
         params.partyProfileId &&
+        isValidOutstandingPan(params.panNumber) &&
         params.branchId &&
         params.counterId &&
         params.transactionDate &&
@@ -64,9 +69,6 @@ export type OutstandingBillQueryParams = {
   limit?: number;
   offset?: number;
 };
-
-const isValidOutstandingPan = (value?: string | null) =>
-  /^[A-Z]{5}[0-9]{4}[A-Z]$/i.test(String(value ?? '').trim());
 
 export const useOutstandingBills = (
   type: 'RECEIPT' | 'PAYMENT' | 'ADVICE',

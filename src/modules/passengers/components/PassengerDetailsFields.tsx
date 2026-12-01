@@ -20,6 +20,7 @@ import {
   PassengerResidentStatusEnum,
 } from '../types/passengerTypes';
 import { PASSENGER_IDENTITY_TEXT } from '../constants/passengerConstants';
+import { getTtDealLockedIdentityFields } from '../utils/passengerIdentityRules';
 import { PassengerIdentityFields } from './PassengerIdentityFields';
 import { PassengerOtherDocumentsSection } from './PassengerOtherDocumentsSection';
 
@@ -120,6 +121,10 @@ export const PassengerDetailsFields = ({
   const isSaleTransaction = transactionType === TransactionTypeEnum.SALE;
   const hasTtDealAttached = (transactions ?? []).some(row =>
     Boolean(row?.dealCoverId)
+  );
+  const lockedIdentityFields = useMemo(
+    () => getTtDealLockedIdentityFields(transactions),
+    [transactions]
   );
   const arrivalMaxDate = useMemo(
     () => parseDateInput(String(transactionDate ?? '')) ?? undefined,
@@ -469,7 +474,7 @@ export const PassengerDetailsFields = ({
           {isIndianNationality ? (
             <PassengerIdentityFields
               entityType={entityType}
-              identityLocked={hasTtDealAttached}
+              lockedIdentityFields={lockedIdentityFields}
               onPanFieldBlur={onPanFieldBlur}
               onPassportNumberBlur={onPassportNumberBlur}
               showPassport={false}
@@ -665,7 +670,7 @@ export const PassengerDetailsFields = ({
             showPan={false}
             showPassport
             showCountryInPassport={!isIndianNationality}
-            identityLocked={hasTtDealAttached}
+            lockedIdentityFields={lockedIdentityFields}
             onPassportNumberBlur={onPassportNumberBlur}
             onPassportFieldBlur={onPassportFieldBlur}
           />

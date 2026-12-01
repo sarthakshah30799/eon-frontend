@@ -1569,6 +1569,13 @@ export const PurchaseTransactionRowCell = ({
               name: deal.dealNo ?? deal.id,
               label: deal.dealNo ?? deal.id,
               feAmount: deal.feAmount,
+              passengerPan: deal.passengerPan ?? null,
+              passengerPanHolder: deal.passengerPanHolder ?? null,
+              passengerPanDob: deal.passengerPanDob
+                ? String(deal.passengerPanDob).slice(0, 10)
+                : null,
+              passengerPassport: deal.passengerPassport ?? null,
+              passengerName: deal.passengerName ?? null,
             },
             quietOptions
           );

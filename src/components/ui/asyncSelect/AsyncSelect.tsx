@@ -269,19 +269,23 @@ const AsyncSelectComponent = React.forwardRef<
         ...base,
         color: 'var(--color-text-tertiary)',
       }),
+      // Do not hardcode menu/menuList maxHeight — that blocks react-select's
+      // menuPlacement="auto" from shrinking/flipping to keep the menu on-screen.
       menu: base => ({
         ...base,
         zIndex: 9999,
-        maxHeight: 250,
-      }),
-      menuList: base => ({
-        ...base,
-        maxHeight: 250,
       }),
       menuPortal: base => ({
         ...base,
         zIndex: 9999,
       }),
+    };
+
+    const selectMenuProps = {
+      menuPortalTarget: document.body,
+      menuPosition: 'fixed' as const,
+      menuPlacement: 'auto' as const,
+      maxMenuHeight: 250,
     };
 
     return (
@@ -306,10 +310,8 @@ const AsyncSelectComponent = React.forwardRef<
               }
               isDisabled={props.disabled}
               isClearable={isClearable}
-              menuPortalTarget={document.body}
-              menuPosition="fixed"
-              menuPlacement="auto"
               {...props}
+              {...selectMenuProps}
             />
           ) : (
             <AsyncSelectBase
@@ -329,10 +331,8 @@ const AsyncSelectComponent = React.forwardRef<
                 inputValue ? 'No options found' : 'Start typing to search...'
               }
               isDisabled={props.disabled}
-              menuPortalTarget={document.body}
-              menuPosition="fixed"
-              menuPlacement="auto"
               {...props}
+              {...selectMenuProps}
             />
           )}
         </div>

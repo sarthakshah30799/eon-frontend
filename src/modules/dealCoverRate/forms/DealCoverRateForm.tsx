@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { useFormContext, useWatch } from 'react-hook-form';
@@ -37,6 +37,7 @@ import { getTransactionDatePolicy } from '@/modules/transactionPolicies/utils/tr
 import { resolvePurchaseTransactionPreview } from '@/modules/purchase/utils/purchaseUtils';
 import { CategoryOptionCodeEnum } from '@/types/categoryOptionTypes';
 import { PAGINATION_DEFAULTS } from '@/constants/paginationConstants';
+import { TransactionTypeEnum } from '@/modules/transactions';
 import { DEAL_COVER_RATE_TEXT } from '../constants';
 import { dealCoverRateSchema } from '../schema';
 import { useDealCoverReferences } from '../hooks';
@@ -153,24 +154,30 @@ export const DealCoverRateForm = ({
   const canSelectBranch = Boolean(
     user?.isAdmin || user?.isHo || user?.isHoStaff
   );
-  const formBranchId = initialValues.branchId || activeBranchId || '';
-  const { data: branchProfile } = useGetBranchProfile(formBranchId);
+  const [selectedBranchId, setSelectedBranchId] = useState(
+    () => String(initialValues.branchId || activeBranchId || '').trim()
+  );
+  const { data: branchProfile } = useGetBranchProfile(selectedBranchId);
   const loadBranchOptions = useLoadBranchOptions({ activeOnly: true });
   const references = useDealCoverReferences();
 
-  const policyQuery = useQuery({
-    queryKey: ['deal-cover-rate', 'transaction-date-policy', formBranchId],
-    queryFn: () => transactionPoliciesApi.getPolicyContext(formBranchId),
-    enabled: Boolean(formBranchId),
+  const selectedBranchPolicy = useQuery({
+    queryKey: ['deal-cover-rate', 'transaction-date-policy', selectedBranchId],
+    queryFn: () => transactionPoliciesApi.getPolicyContext(selectedBranchId),
+    enabled: canSelectBranch && Boolean(selectedBranchId),
   });
+  const selectedPolicyContext = canSelectBranch
+    ? (selectedBranchPolicy.data ??
+      (selectedBranchId === activeBranchId ? policyContext : null))
+    : policyContext;
   const transactionDatePolicy = useMemo(
-    () =>
-      getTransactionDatePolicy(
-        policyQuery.data ??
-          (formBranchId === activeBranchId ? policyContext : null)
-      ),
-    [activeBranchId, formBranchId, policyContext, policyQuery.data]
+    () => getTransactionDatePolicy(selectedPolicyContext),
+    [selectedPolicyContext]
   );
+  const isBranchPolicyLoading =
+    canSelectBranch &&
+    Boolean(selectedBranchId) &&
+    (selectedBranchPolicy.isPending || selectedBranchPolicy.isFetching);
 
   const productOptions = useMemo(
     () =>
@@ -235,7 +242,8 @@ export const DealCoverRateForm = ({
         backLabel: DEAL_COVER_RATE_TEXT.back,
         onBackClick: () => navigate('/deal-cover-rate'),
         isSubmitDisabled:
-          policyQuery.isFetching ||
+          isBranchPolicyLoading ||
+          (canSelectBranch && !selectedBranchId) ||
           transactionDatePolicy.canPunchTransactions === false,
         actions: footerActions,
       }}
@@ -254,7 +262,7 @@ export const DealCoverRateForm = ({
         branchLabel={
           branchProfile
             ? `${branchProfile.code} - ${branchProfile.name}`
-            : formBranchId
+            : selectedBranchId
         }
         productOptions={productOptions}
         currencyOptions={currencyOptions}
@@ -265,7 +273,8 @@ export const DealCoverRateForm = ({
         issuersLoading={references.issuersLoading}
         loadBanks={loadBanks}
         transactionDatePolicy={transactionDatePolicy}
-        isTransactionDateLoading={policyQuery.isFetching}
+        isTransactionDateLoading={isBranchPolicyLoading}
+        onBranchChange={setSelectedBranchId}
       />
     </Form>
   );
@@ -287,6 +296,7 @@ const DealCoverRateFormFields = ({
   loadBanks,
   transactionDatePolicy,
   isTransactionDateLoading,
+  onBranchChange,
 }: {
   readOnly: boolean;
   canSelectBranch: boolean;
@@ -306,6 +316,7 @@ const DealCoverRateFormFields = ({
   loadBanks: (search: string) => Promise<AsyncSelectResponse>;
   transactionDatePolicy: ReturnType<typeof getTransactionDatePolicy>;
   isTransactionDateLoading: boolean;
+  onBranchChange?: (branchId: string) => void;
 }) => {
   const form = useFormContext<DealCoverRateFormValues>();
   const references = useDealCoverReferences();
@@ -324,6 +335,10 @@ const DealCoverRateFormFields = ({
     }),
     [branchId]
   );
+
+  useEffect(() => {
+    onBranchChange?.(String(branchId ?? '').trim());
+  }, [branchId, onBranchChange]);
 
   const purposeQuery = useQuery({
     queryKey: ['deal-cover-rate', 'purpose-detail', purposeId],
@@ -518,6 +533,7 @@ const DealCoverRateFormFields = ({
           <FormFieldPurposeSelect
             name="purposeId"
             label={DEAL_COVER_RATE_TEXT.purpose}
+            transactionType={TransactionTypeEnum.SALE}
             disabled={readOnly}
           />
           <FormFieldSelect

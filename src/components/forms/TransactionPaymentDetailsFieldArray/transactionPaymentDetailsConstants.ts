@@ -12,7 +12,8 @@ export const TRANSACTION_PAYMENT_TEXT = {
     `${count} available advance${count === 1 ? '' : 's'}`,
   selectedAdvance: (number: string, amount: string) =>
     `${number} | Available ${amount}`,
-  missingAdvanceContext: 'Select party, branch, counter, and date first',
+  missingAdvanceContext:
+    'Select party, enter a valid passenger PAN, and set branch, counter, and date first',
   duplicateAdvance: 'This advance is already selected in this transaction',
   advanceControlAccount: 'Advance Control Account',
   availableAmountForRow: 'Available amount for this row',

@@ -187,6 +187,7 @@ export const vouchersApi = {
     type: 'RECEIPT' | 'PAYMENT',
     params: {
       partyProfileId: string;
+      panNumber: string;
       branchId: string;
       counterId: string;
       transactionDate: string;

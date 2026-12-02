@@ -198,6 +198,10 @@ const PaymentDetailRow = ({
     control: form.control,
     name: 'partyProfileId',
   }) as string | undefined;
+  const panNumber = useWatch({
+    control: form.control,
+    name: 'panNumber',
+  }) as string | undefined;
   const transactionDate = useWatch({
     control: form.control,
     name: 'transactionDate',
@@ -247,9 +251,15 @@ const PaymentDetailRow = ({
   const advanceType = isSale ? 'RECEIPT' : 'PAYMENT';
   const advancePaymentMethod: 'CASH' | 'CHEQUE' =
     paymentMethod === TransactionPaymentMethodEnum.CASH ? 'CASH' : 'CHEQUE';
+  const normalizedAdvancePan = String(panNumber ?? '')
+    .trim()
+    .toUpperCase();
+  const hasValidAdvancePan =
+    /^[A-Z]{5}[0-9]{4}[A-Z]$/.test(normalizedAdvancePan);
   const advanceQueryParams = useMemo(
     () => ({
       partyProfileId: partyProfileId ?? '',
+      panNumber: normalizedAdvancePan,
       branchId: resolvedBranchId ?? '',
       counterId: counterId ?? '',
       transactionDate: transactionDate ?? '',
@@ -258,6 +268,7 @@ const PaymentDetailRow = ({
     [
       advancePaymentMethod,
       counterId,
+      normalizedAdvancePan,
       partyProfileId,
       resolvedBranchId,
       transactionDate,
@@ -265,6 +276,7 @@ const PaymentDetailRow = ({
   );
   const canLoadAdvances = Boolean(
     partyProfileId &&
+    hasValidAdvancePan &&
     resolvedBranchId &&
     counterId &&
     transactionDate &&
@@ -1079,11 +1091,32 @@ export const TransactionPaymentDetailsFieldArray = ({
     control: form.control,
     name,
   });
+  // After the user deletes the last payment row, do not auto-seed another one.
+  // Payments are optional; Add Payment / payment mode can still create rows.
+  const suppressAutoAppendRef = useRef(false);
 
   const paymentRows = useWatch({
     control: form.control,
     name,
   }) as ITransactionPaymentDetailFormRow[] | undefined;
+
+  const handleRemovePayment = useCallback(
+    (index: number) => {
+      if (fields.length <= 1) {
+        suppressAutoAppendRef.current = true;
+      }
+      remove(index);
+    },
+    [fields.length, remove]
+  );
+
+  const handleAppendPayment = useCallback(
+    (row: ITransactionPaymentDetailFormRow) => {
+      suppressAutoAppendRef.current = false;
+      append(row, { shouldFocus: false });
+    },
+    [append]
+  );
 
   const totalApplied = useMemo(() => {
     return (paymentRows ?? []).reduce(
@@ -1299,6 +1332,7 @@ export const TransactionPaymentDetailsFieldArray = ({
     if (
       disabled ||
       !autoAppendDefaultRow ||
+      suppressAutoAppendRef.current ||
       !Number.isFinite(total) ||
       total <= 0 ||
       fields.length > 0
@@ -1306,19 +1340,18 @@ export const TransactionPaymentDetailsFieldArray = ({
       return;
     }
 
-    append(
+    handleAppendPayment(
       createEmptyPurchasePaymentRow({
         paymentMethod: defaultPaymentMethod,
         amount: normalizeAmount(maxAmount),
-      }),
-      { shouldFocus: false }
+      })
     );
   }, [
-    append,
     autoAppendDefaultRow,
     defaultPaymentMethod,
     disabled,
     fields.length,
+    handleAppendPayment,
     maxAmount,
   ]);
 
@@ -1369,15 +1402,14 @@ export const TransactionPaymentDetailsFieldArray = ({
       const currentRows = (form.getValues(name) ??
         []) as ITransactionPaymentDetailFormRow[];
       if (!currentRows.length) {
-        append(
+        handleAppendPayment(
           createEmptyPurchasePaymentRow({
             paymentMethod: method,
             chequeDate: isNonChequeBankPaymentMethod(method)
               ? toLocalDateString()
               : '',
             amount: normalizeAmount(maxAmount),
-          }),
-          { shouldFocus: false }
+          })
         );
         return;
       }
@@ -1485,7 +1517,7 @@ export const TransactionPaymentDetailsFieldArray = ({
         }
       });
     },
-    [append, form, maxAmount, name]
+    [form, handleAppendPayment, maxAmount, name]
   );
 
   useEffect(() => {
@@ -1544,8 +1576,8 @@ export const TransactionPaymentDetailsFieldArray = ({
                 allowCashPayment={allowCashPayment}
                 canUseCheque={canUseCheque}
                 disabled={disabled}
-                onRemove={remove}
-                canRemove={fields.length > 0}
+                onRemove={handleRemovePayment}
+                canRemove={!disabled && fields.length > 0}
                 selectedAdvanceVoucherIds={selectedAdvanceVoucherIds}
                 onAdvancesSelected={handleAdvancesSelected}
               />
@@ -1567,15 +1599,14 @@ export const TransactionPaymentDetailsFieldArray = ({
             size="sm"
             disabled={disabled}
             onClick={() =>
-              append(
+              handleAppendPayment(
                 createEmptyPurchasePaymentRow({
                   paymentMethod: activePaymentMethod,
                   chequeDate: isNonChequeBankPaymentMethod(activePaymentMethod)
                     ? toLocalDateString()
                     : '',
                   amount: normalizeAmount(remainingAmount || maxAmount),
-                }),
-                { shouldFocus: false }
+                })
               )
             }
           >

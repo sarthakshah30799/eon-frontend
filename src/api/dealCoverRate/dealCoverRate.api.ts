@@ -88,6 +88,7 @@ export interface DealCoverRateListFilters extends IOffsetPaginationParams {
   productId?: string;
   issuerPartyProfileId?: string;
   currencyId?: string;
+  passengerPan?: string;
   dateFrom?: string;
   dateTo?: string;
   search?: string;

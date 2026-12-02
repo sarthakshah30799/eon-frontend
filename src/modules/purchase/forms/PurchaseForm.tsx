@@ -91,6 +91,7 @@ import {
   TransactionTypeEnum,
 } from '@/modules/transactions';
 import { PassengerAmlVerificationModal } from '@/modules/passengers/components';
+import { isCompleteValidPanNumber } from '@/modules/passengers/utils/passengerIdentityRules';
 import {
   PassengerEntityTypeEnum,
   PassengerNationalityTypeEnum,
@@ -1246,7 +1247,7 @@ const PurchaseFormBody = ({
     const resolvedPanNumber = String(panNumber ?? '')
       .trim()
       .toUpperCase();
-    const hasValidPan = /^[A-Z]{5}[0-9]{4}[A-Z]$/.test(resolvedPanNumber);
+    const hasValidPan = isCompleteValidPanNumber(resolvedPanNumber);
 
     return {
       partyProfileId: String(partyProfileId),

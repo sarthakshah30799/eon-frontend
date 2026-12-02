@@ -26,6 +26,7 @@ import {
 } from '@/modules/passengers/utils/passengerOtherDocumentRules';
 import {
   getPassengerPanNumberError,
+  getPassengerPanNumberFormatError,
   getPassengerOtherDocumentNumberFormatError,
   getPassengerPassportNumberFormatError,
   getTravelTicketNumberFormatError,
@@ -676,7 +677,19 @@ export const createPurchaseFormSchema = (
           return Boolean(String(value ?? '').trim());
         }
       ),
-    paidByPanNumber: yup.string().trim().default(''),
+    paidByPanNumber: yup
+      .string()
+      .trim()
+      .default('')
+      .test(
+        'paid-by-pan-format',
+        PASSENGER_IDENTITY_TEXT.panNumberInvalid,
+        value => {
+          if (!value) return true;
+          const error = getPassengerPanNumberFormatError(value);
+          return !error;
+        }
+      ),
     paidByPanHolderName: yup.string().trim().default(''),
     paidByPanDob: yup.string().trim().default(''),
     gstNumber: yup.string().trim().default(''),

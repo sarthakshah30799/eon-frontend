@@ -7,6 +7,7 @@ import {
   type IDealCoverRate,
 } from '@/api/dealCoverRate';
 import { toDisplayDate } from '@/utils';
+import { isCompleteValidPanNumber } from '@/modules/passengers/utils/passengerIdentityRules';
 
 interface DealCoverSelectModalProps {
   open: boolean;
@@ -14,6 +15,7 @@ interface DealCoverSelectModalProps {
   productId?: string;
   currencyId?: string;
   issuerPartyProfileId?: string;
+  passengerPan?: string;
   excludeDealIds?: string[];
   onContinue: (deal: IDealCoverRate) => void;
   onClose: () => void;
@@ -25,10 +27,16 @@ export const DealCoverSelectModal = ({
   productId = '',
   currencyId = '',
   issuerPartyProfileId = '',
+  passengerPan = '',
   excludeDealIds = [],
   onContinue,
   onClose,
 }: DealCoverSelectModalProps) => {
+  const normalizedPan = String(passengerPan ?? '')
+    .trim()
+    .toUpperCase();
+  const hasValidPan = isCompleteValidPanNumber(normalizedPan);
+
   const query = useQuery({
     queryKey: [
       'deal-covers',
@@ -37,6 +45,7 @@ export const DealCoverSelectModal = ({
       productId,
       currencyId,
       issuerPartyProfileId,
+      normalizedPan,
     ],
     queryFn: () =>
       dealCoverRateApi.listAll({
@@ -45,8 +54,9 @@ export const DealCoverSelectModal = ({
         productId: productId || undefined,
         currencyId: currencyId || undefined,
         issuerPartyProfileId: issuerPartyProfileId || undefined,
+        passengerPan: normalizedPan,
       }),
-    enabled: open && Boolean(branchId),
+    enabled: open && Boolean(branchId) && hasValidPan,
   });
 
   const excluded = useMemo(
@@ -60,9 +70,15 @@ export const DealCoverSelectModal = ({
         if (deal.consumedTransactionItemId || deal.consumedTransactionId) {
           return false;
         }
+        const dealPan = String(deal.passengerPan ?? '')
+          .trim()
+          .toUpperCase();
+        if (dealPan !== normalizedPan) {
+          return false;
+        }
         return !excluded.has(deal.id);
       }),
-    [excluded, query.data]
+    [excluded, normalizedPan, query.data]
   );
 
   const columns = useMemo<TableColumnDef<IDealCoverRate>[]>(
@@ -151,19 +167,21 @@ export const DealCoverSelectModal = ({
     <SelectEntity<IDealCoverRate>
       open={open}
       title="Select TT deal cover"
-      description="Only approved, unconsumed deals are shown. Maturity is rechecked on save."
+      description="Only approved, unconsumed deals matching the passenger PAN are shown. Maturity is rechecked on save."
       columns={columns}
       data={rows}
-      loading={query.isLoading || query.isFetching}
+      loading={hasValidPan && (query.isLoading || query.isFetching)}
       selectable
       multiple={false}
       searchValue=""
       onSearch={() => undefined}
       searchPlaceholder="Search deals"
       emptyMessage={
-        query.error instanceof Error
-          ? query.error.message
-          : 'No selectable TT deals found.'
+        !hasValidPan
+          ? 'Enter a valid passenger PAN to list matching TT deals.'
+          : query.error instanceof Error
+            ? query.error.message
+            : 'No selectable TT deals found for this passenger PAN.'
       }
       getRowId={deal => deal.id}
       onContinue={selected => {

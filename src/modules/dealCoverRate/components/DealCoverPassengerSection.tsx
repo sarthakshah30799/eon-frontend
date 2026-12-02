@@ -260,10 +260,13 @@ export const DealCoverPassengerSection = ({
     <div className="space-y-3">
       <div className="grid gap-4 xl:grid-cols-4">
         <FormFieldInput
-          name="passengerName"
-          label={DEAL_COVER_RATE_TEXT.passengerName}
-          valueTransform="none"
+          name="passengerPassport"
+          label={DEAL_COVER_RATE_TEXT.passengerPassport}
+          valueTransform="uppercase"
           disabled={passengerFieldsLocked}
+          onBlur={() => {
+            void runIdentityLookup();
+          }}
         />
         <FormFieldInput
           name="passengerPan"
@@ -273,6 +276,12 @@ export const DealCoverPassengerSection = ({
           onBlur={() => {
             void runIdentityLookup();
           }}
+        />
+        <FormFieldInput
+          name="passengerName"
+          label={DEAL_COVER_RATE_TEXT.passengerName}
+          valueTransform="none"
+          disabled={passengerFieldsLocked}
         />
         <FormFieldInput
           name="passengerPanHolder"
@@ -285,15 +294,6 @@ export const DealCoverPassengerSection = ({
           label={DEAL_COVER_RATE_TEXT.passengerPanDob}
           dateFormat="dd/MM/yyyy"
           disabled={passengerFieldsLocked}
-        />
-        <FormFieldInput
-          name="passengerPassport"
-          label={DEAL_COVER_RATE_TEXT.passengerPassport}
-          valueTransform="uppercase"
-          disabled={passengerFieldsLocked}
-          onBlur={() => {
-            void runIdentityLookup();
-          }}
         />
       </div>
       {!partyProfileId ? (

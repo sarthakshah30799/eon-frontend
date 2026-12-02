@@ -729,18 +729,31 @@ const VoucherFields = ({
       })),
     [parties]
   );
-  const subledgerParties =
-    type === 'JOURNAL'
-      ? (subledgerResponse?.data ?? [])
-      : selectedParty?.group
+  const subledgerOptions = useMemo(() => {
+    const subledgerParties =
+      type === 'JOURNAL'
         ? (subledgerResponse?.data ?? [])
-        : selectedParty
-          ? [selectedParty]
-          : [];
-  const subledgerOptions = subledgerParties.map(party => ({
-    value: party.id,
-    label: `${party.code} - ${party.name}`,
-  }));
+        : selectedParty?.group
+          ? (subledgerResponse?.data ?? [])
+          : selectedParty
+            ? [selectedParty]
+            : [];
+    const options = subledgerParties.map(party => ({
+      value: party.id,
+      label: `${party.code} - ${party.name}`,
+    }));
+    // Keep header party visible even while group-scoped options are loading.
+    if (
+      selectedParty &&
+      !options.some(option => option.value === selectedParty.id)
+    ) {
+      options.unshift({
+        value: selectedParty.id,
+        label: `${selectedParty.code} - ${selectedParty.name}`,
+      });
+    }
+    return options;
+  }, [selectedParty, subledgerResponse?.data, type]);
   const selectedEntityTypeOption = entityTypeOptions.find(
     option => String(option.value) === String(entityTypeOptionId)
   );
@@ -836,7 +849,8 @@ const VoucherFields = ({
         );
         return;
       }
-      form.setValue(`items.${index}.subledgerPartyProfileId`, '', {
+      // Account lines: keep Sub Ledger aligned with header party (required on save).
+      form.setValue(`items.${index}.subledgerPartyProfileId`, nextPartyId, {
         shouldValidate: true,
       });
       form.setValue(`items.${index}.subledgerCode`, '', {
@@ -1017,9 +1031,10 @@ const VoucherFields = ({
         }
       }
       if (
-        isVoucherBillItemTypeValue(itemTypeValue) &&
         partyProfileId &&
-        item.subledgerPartyProfileId !== partyProfileId
+        item.subledgerPartyProfileId !== partyProfileId &&
+        (isVoucherBillItemTypeValue(itemTypeValue) ||
+          !item.subledgerPartyProfileId)
       ) {
         form.setValue(
           `items.${index}.subledgerPartyProfileId`,
@@ -1142,6 +1157,12 @@ const VoucherFields = ({
       }
       return;
     }
+
+    form.setValue(
+      `items.${index}.subledgerPartyProfileId`,
+      partyProfileId ?? '',
+      { shouldValidate: true }
+    );
 
     if (type === 'JOURNAL' && !isVoucherAccountItemTypeValue(itemTypeValue)) {
       toast.error('Journal vouchers only support Account item lines');
@@ -1920,14 +1941,16 @@ const VoucherFields = ({
                           placeholder="Account Code"
                           aria-label="Account Code"
                           onValueChange={() => {
-                            form.setValue(
-                              `items.${index}.subledgerPartyProfileId`,
-                              '',
-                              { shouldValidate: true }
-                            );
-                            form.setValue(`items.${index}.subledgerCode`, '', {
-                              shouldValidate: false,
-                            });
+                            // Keep/default Sub Ledger to header party; do not wipe it.
+                            if (!form.getValues(
+                              `items.${index}.subledgerPartyProfileId`
+                            )) {
+                              form.setValue(
+                                `items.${index}.subledgerPartyProfileId`,
+                                partyProfileId ?? '',
+                                { shouldValidate: true }
+                              );
+                            }
                           }}
                         />
                       )}

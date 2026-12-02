@@ -1,5 +1,6 @@
 export const PASSENGER_IDENTITY_TEXT = {
   panNumberRequired: 'PAN number is required',
+  panNumberInvalid: 'PAN Number must be a valid 10-character Indian PAN',
   panHolderNameRequired: 'PAN holder name is required',
   panDobRequired: 'PAN holder DOB is required',
   panHolderRelationRequired: 'PAN holder relation is required',

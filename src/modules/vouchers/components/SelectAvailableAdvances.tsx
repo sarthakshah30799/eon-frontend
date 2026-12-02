@@ -107,6 +107,7 @@ export const SelectAvailableAdvances = ({
   const debouncedSearch = useDebounce(search, 350);
   const canLoad = Boolean(
     params.partyProfileId &&
+    /^[A-Z]{5}[0-9]{4}[A-Z]$/i.test(String(params.panNumber ?? '').trim()) &&
     params.branchId &&
     params.counterId &&
     params.transactionDate &&

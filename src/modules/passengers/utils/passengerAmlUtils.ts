@@ -18,6 +18,7 @@ import type { IPurchaseFormValues } from '@/modules/purchase/types/purchaseTypes
 import { shouldShowPassengerOtherDocumentValidityFields } from './passengerOtherDocumentRules';
 import {
   getPassengerPanNumberError,
+  getPassengerPanNumberFormatError,
   getPassengerOtherDocumentNumberFormatError,
   getPassengerPassportNumberFormatError,
   isPassengerPanHolderRelationRequired,
@@ -242,12 +243,18 @@ export const createPassengerAmlVerificationSchema = () =>
       .oneOf(Object.values(PassengerEntityTypeEnum))
       .required(),
     isIndianNationality: yup.boolean().required(),
-    panNumber: optionalText().when(['entityType', 'isIndianNationality'], {
-      is: (entityType: string, isIndianNationality: boolean) =>
-        isPanValidationRequired({ entityType, isIndianNationality }),
-      then: () => requiredText('PAN number is required'),
-      otherwise: schema => schema.default(''),
-    }),
+    panNumber: optionalText()
+      .when(['entityType', 'isIndianNationality'], {
+        is: (entityType: string, isIndianNationality: boolean) =>
+          isPanValidationRequired({ entityType, isIndianNationality }),
+        then: () => requiredText('PAN number is required'),
+        otherwise: schema => schema.default(''),
+      })
+      .test(
+        'pan-format',
+        PASSENGER_IDENTITY_TEXT.panNumberInvalid,
+        value => !getPassengerPanNumberFormatError(value)
+      ),
     panHolderName: optionalText().when(['entityType', 'isIndianNationality'], {
       is: (entityType: string, isIndianNationality: boolean) =>
         isPanValidationRequired({ entityType, isIndianNationality }),
@@ -467,7 +474,11 @@ export const createPassengerDetailsSchema = () =>
           return Boolean(String(value ?? '').trim());
         }
       ),
-    paidByPanNumber: optionalText(),
+    paidByPanNumber: optionalText().test(
+      'paid-by-pan-format',
+      PASSENGER_IDENTITY_TEXT.panNumberInvalid,
+      value => !getPassengerPanNumberFormatError(value)
+    ),
     paidByPanHolderName: optionalText(),
     paidByPanDob: yup.string().trim().default(''),
     gstNumber: yup.string().trim().default(''),

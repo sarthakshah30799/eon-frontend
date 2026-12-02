@@ -645,15 +645,28 @@ const CreditRequestFundFields = ({
       })),
     [parties]
   );
-  const subledgerParties = selectedParty?.group
-    ? (subledgerResponse?.data ?? [])
-    : selectedParty
-      ? [selectedParty]
-      : [];
-  const subledgerOptions = subledgerParties.map(party => ({
-    value: party.id,
-    label: `${party.code} - ${party.name}`,
-  }));
+  const subledgerOptions = useMemo(() => {
+    const subledgerParties = selectedParty?.group
+      ? (subledgerResponse?.data ?? [])
+      : selectedParty
+        ? [selectedParty]
+        : [];
+    const options = subledgerParties.map(party => ({
+      value: party.id,
+      label: `${party.code} - ${party.name}`,
+    }));
+    // Keep header party visible even while group-scoped options are loading.
+    if (
+      selectedParty &&
+      !options.some(option => option.value === selectedParty.id)
+    ) {
+      options.unshift({
+        value: selectedParty.id,
+        label: `${selectedParty.code} - ${selectedParty.name}`,
+      });
+    }
+    return options;
+  }, [selectedParty, subledgerResponse?.data]);
 
   const selectedEntityTypeOption = entityTypeOptions.find(
     option => String(option.value) === String(entityTypeOptionId)
@@ -781,20 +794,37 @@ const CreditRequestFundFields = ({
     if (readOnly) return;
 
     const currentItems = form.getValues('items') ?? [];
-    currentItems.forEach((_item, index) => {
-      form.setValue(`items.${index}.subledgerPartyProfileId`, '', {
-        shouldValidate: true,
-      });
-      form.setValue(`items.${index}.subledgerBranchId`, '', {
-        shouldValidate: true,
-      });
+    currentItems.forEach((item, index) => {
+      const account = accounts.find(value => value.id === item.accountId);
+      const subledgerKind = resolveSubledgerKind(account);
+      if (subledgerKind === 'BRANCH') {
+        form.setValue(`items.${index}.subledgerPartyProfileId`, '', {
+          shouldValidate: true,
+        });
+      } else if (subledgerKind === 'NONE') {
+        form.setValue(`items.${index}.subledgerPartyProfileId`, '', {
+          shouldValidate: true,
+        });
+        form.setValue(`items.${index}.subledgerBranchId`, '', {
+          shouldValidate: true,
+        });
+      } else {
+        form.setValue(
+          `items.${index}.subledgerPartyProfileId`,
+          nextPartyId,
+          { shouldValidate: true }
+        );
+        form.setValue(`items.${index}.subledgerBranchId`, '', {
+          shouldValidate: true,
+        });
+      }
       form.setValue(`items.${index}.subledgerCode`, '', {
         shouldValidate: false,
       });
     });
     resetPaidByPan();
     resetTravelerPan();
-  }, [form, readOnly, resetPaidByPan, resetTravelerPan, selectedParty]);
+  }, [accounts, form, readOnly, resetPaidByPan, resetTravelerPan, selectedParty]);
 
   useEffect(() => {
     const selected = accountTypeCategoryOptions.find(
@@ -921,6 +951,18 @@ const CreditRequestFundFields = ({
           shouldDirty: false,
         });
       }
+      const subledgerKind = resolveSubledgerKind(account);
+      if (
+        partyProfileId &&
+        subledgerKind === 'PARTY' &&
+        !item.subledgerPartyProfileId
+      ) {
+        form.setValue(
+          `items.${index}.subledgerPartyProfileId`,
+          partyProfileId,
+          { shouldDirty: false }
+        );
+      }
     });
   }, [
     accountItemTypeOptions,
@@ -928,14 +970,19 @@ const CreditRequestFundFields = ({
     form,
     itemTypeCategoryOptions,
     items,
+    partyProfileId,
   ]);
 
   const handleRemoveItem = (index: number) => {
     if (fields.length === 1) {
-      form.setValue(`items.${index}`, createEmptyCreditRequestFundItem(), {
-        shouldDirty: true,
-        shouldValidate: true,
-      });
+      form.setValue(
+        `items.${index}`,
+        createEmptyCreditRequestFundItem(partyProfileId ?? ''),
+        {
+          shouldDirty: true,
+          shouldValidate: true,
+        }
+      );
       return;
     }
     remove(index);
@@ -949,12 +996,34 @@ const CreditRequestFundFields = ({
     form.setValue(`items.${index}.accountCode`, account?.accountCode ?? '', {
       shouldValidate: false,
     });
-    form.setValue(`items.${index}.subledgerPartyProfileId`, '', {
-      shouldValidate: true,
-    });
-    form.setValue(`items.${index}.subledgerBranchId`, '', {
-      shouldValidate: true,
-    });
+
+    const subledgerKind = resolveSubledgerKind(account);
+    if (subledgerKind === 'PARTY') {
+      if (!form.getValues(`items.${index}.subledgerPartyProfileId`)) {
+        form.setValue(
+          `items.${index}.subledgerPartyProfileId`,
+          partyProfileId ?? '',
+          { shouldValidate: true }
+        );
+      }
+      form.setValue(`items.${index}.subledgerBranchId`, '', {
+        shouldValidate: true,
+      });
+    } else if (subledgerKind === 'BRANCH') {
+      form.setValue(`items.${index}.subledgerPartyProfileId`, '', {
+        shouldValidate: true,
+      });
+      form.setValue(`items.${index}.subledgerBranchId`, '', {
+        shouldValidate: true,
+      });
+    } else {
+      form.setValue(`items.${index}.subledgerPartyProfileId`, '', {
+        shouldValidate: true,
+      });
+      form.setValue(`items.${index}.subledgerBranchId`, '', {
+        shouldValidate: true,
+      });
+    }
     form.setValue(`items.${index}.subledgerCode`, '', {
       shouldValidate: false,
     });
@@ -1258,7 +1327,9 @@ const CreditRequestFundFields = ({
               type="button"
               variant="outline"
               size="sm"
-              onClick={() => append(createEmptyCreditRequestFundItem())}
+              onClick={() =>
+                append(createEmptyCreditRequestFundItem(partyProfileId ?? ''))
+              }
             >
               {CREDIT_REQUEST_FUND_LABELS.addItem}
             </Button>

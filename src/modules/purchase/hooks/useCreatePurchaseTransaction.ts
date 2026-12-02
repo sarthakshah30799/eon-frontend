@@ -11,6 +11,10 @@ export const useCreatePurchaseTransaction = () => {
       transactionsApi.createDraft(payload),
     onSuccess: (_, variables) => {
       void queryClient.invalidateQueries({ queryKey: ['transactions'] });
+      void queryClient.invalidateQueries({ queryKey: ['available-advances'] });
+      void queryClient.invalidateQueries({ queryKey: ['outstanding-bills'] });
+      void queryClient.invalidateQueries({ queryKey: ['advance-adjustment'] });
+      void queryClient.invalidateQueries({ queryKey: ['advance-refund'] });
       toast.success(
         variables.transaction.requiresApproval
           ? 'Transaction draft saved successfully'

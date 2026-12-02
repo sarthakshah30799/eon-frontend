@@ -568,11 +568,14 @@ export const AdvanceAdjustmentForm: React.FC<AdvanceAdjustmentFormProps> = ({
       counterId: watchedCounterId,
       partyProfileId: watchedPartyId,
       asOnDate: watchedAsOnDate,
+      panNumber: debouncedPanNumber,
       enabled: Boolean(
         watchedBranchId &&
           watchedCounterId &&
           watchedPartyId &&
-          watchedAsOnDate
+          watchedAsOnDate &&
+          isPanComplete &&
+          isPanFormatValid
       ),
     });
 

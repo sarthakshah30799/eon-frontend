@@ -47,6 +47,7 @@ export interface OutstandingSalesParams {
   counterId: string;
   partyProfileId: string;
   asOnDate: string;
+  panNumber: string;
   search?: string;
   limit?: number;
   offset?: number;

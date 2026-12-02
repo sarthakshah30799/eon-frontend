@@ -358,7 +358,7 @@ export const applyTtDealCoverPassengerAndParty = async (
     }
 
     const mapped = mapPassengerSnapshotToPurchaseFormValues(lookup.passenger);
-    const skipKeys = new Set(['passengerInfoCaptured', 'isPep']);
+    const skipKeys = new Set(['entityType', 'passengerInfoCaptured', 'isPep']);
     for (const [fieldName, fieldValue] of Object.entries(mapped)) {
       if (skipKeys.has(fieldName)) {
         continue;

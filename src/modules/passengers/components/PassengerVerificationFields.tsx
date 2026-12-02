@@ -1,7 +1,9 @@
+import { useMemo } from 'react';
 import { useWatch, useFormContext } from 'react-hook-form';
 import { Loader } from '@/components/ui/loader';
 import type { IPurchaseFormValues } from '@/modules/purchase/types/purchaseTypes';
 import type { PassengerEntityType } from '../types/passengerTypes';
+import { getTtDealLockedIdentityFields } from '../utils/passengerIdentityRules';
 import { PassengerIdentityFields } from './PassengerIdentityFields';
 
 interface PassengerVerificationFieldsProps {
@@ -36,8 +38,9 @@ export const PassengerVerificationFields = ({
     control: form.control,
     name: 'transactions',
   });
-  const identityLocked = (transactions ?? []).some(row =>
-    Boolean(row?.dealCoverId)
+  const lockedIdentityFields = useMemo(
+    () => getTtDealLockedIdentityFields(transactions),
+    [transactions]
   );
   const isIndianPrompt = !isCorporate;
 
@@ -71,7 +74,7 @@ export const PassengerVerificationFields = ({
         showNationality={isIndianPrompt}
         showPanRelation={showPanRelation}
         showPassport={false}
-        identityLocked={identityLocked}
+        lockedIdentityFields={lockedIdentityFields}
         onPanFieldBlur={onPanFieldBlur}
         onPassportNumberBlur={onPassportNumberBlur}
         onPassportFieldBlur={onPassportFieldBlur}

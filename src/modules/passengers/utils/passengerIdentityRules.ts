@@ -38,6 +38,73 @@ export const isValidPanNumberFormat = (value?: string | null) =>
 export const isCompleteValidPanNumber = (value?: string | null) =>
   hasIdentityFieldValue(value) && isValidPanNumberFormat(value);
 
+export interface TtDealLockedIdentityFields {
+  panNumber: boolean;
+  panHolderName: boolean;
+  panDob: boolean;
+  passportPassengerName: boolean;
+  passportNumber: boolean;
+}
+
+export interface TtDealIdentityRow {
+  dealCoverId?: string | null;
+  dealCoverSnapshot?: Record<string, unknown> | null;
+}
+
+export const EMPTY_TT_DEAL_LOCKED_IDENTITY_FIELDS: TtDealLockedIdentityFields =
+  {
+    panNumber: false,
+    panHolderName: false,
+    panDob: false,
+    passportPassengerName: false,
+    passportNumber: false,
+  };
+
+const readDealSnapshotText = (
+  snapshot: Record<string, unknown> | null | undefined,
+  key: string
+) => String(snapshot?.[key] ?? '').trim();
+
+/**
+ * Resolve which passenger identity fields were supplied by an attached TT deal
+ * cover so only deal-originated fields are locked during transaction creation.
+ */
+export const getTtDealLockedIdentityFields = (
+  transactions?: ReadonlyArray<TtDealIdentityRow | null | undefined> | null
+): TtDealLockedIdentityFields => {
+  const locked = { ...EMPTY_TT_DEAL_LOCKED_IDENTITY_FIELDS };
+
+  for (const row of transactions ?? []) {
+    if (!hasIdentityFieldValue(row?.dealCoverId)) {
+      continue;
+    }
+
+    const snapshot = row?.dealCoverSnapshot;
+    if (!snapshot || typeof snapshot !== 'object') {
+      continue;
+    }
+
+    if (readDealSnapshotText(snapshot, 'passengerPan')) {
+      locked.panNumber = true;
+      if (readDealSnapshotText(snapshot, 'passengerPanHolder')) {
+        locked.panHolderName = true;
+      }
+      if (readDealSnapshotText(snapshot, 'passengerPanDob')) {
+        locked.panDob = true;
+      }
+    }
+
+    if (readDealSnapshotText(snapshot, 'passengerPassport')) {
+      locked.passportNumber = true;
+      if (readDealSnapshotText(snapshot, 'passengerName')) {
+        locked.passportPassengerName = true;
+      }
+    }
+  }
+
+  return locked;
+};
+
 export const isPassengerTravelTicketFieldVisible = (values: {
   transactionType?: string | null;
   entityType?: string | null;

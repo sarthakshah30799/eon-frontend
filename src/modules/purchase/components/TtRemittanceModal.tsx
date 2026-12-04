@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { FormProvider, useForm } from 'react-hook-form';
 import { yupResolver } from '@hookform/resolvers/yup';
+import { toast } from 'react-hot-toast';
 import * as yup from 'yup';
 import {
   FormFieldCategoryOption,
@@ -88,12 +89,24 @@ export const TtRemittanceModal = ({
     }
   }, [form, initialValues, open]);
 
-  const handleSubmit = form.handleSubmit(values => {
-    const normalized = normalizeTtRemittanceFormValues(values);
-    if (!isTtRemittanceComplete(normalized)) return;
-    onConfirm(normalized);
-    onOpenChange(false);
-  });
+  const handleSubmit = form.handleSubmit(
+    values => {
+      const normalized = normalizeTtRemittanceFormValues(values);
+      if (!isTtRemittanceComplete(normalized)) return;
+      onConfirm(normalized);
+      onOpenChange(false);
+    },
+    errors => {
+      const firstError = Object.values(errors).find(
+        err => typeof err?.message === 'string' && err.message.trim()
+      );
+      toast.error(
+        typeof firstError?.message === 'string' && firstError.message.trim()
+          ? firstError.message.trim()
+          : 'Please fill in all required TT remittance details.'
+      );
+    }
+  );
 
   return (
     <Modal
@@ -104,7 +117,13 @@ export const TtRemittanceModal = ({
       size="xl"
     >
       <FormProvider {...form}>
-        <form className="space-y-6" onSubmit={event => void handleSubmit(event)}>
+        <form
+          className="space-y-6"
+          onSubmit={event => {
+            event.stopPropagation();
+            void handleSubmit(event);
+          }}
+        >
           <section className="space-y-3">
             <h3 className="text-sm font-semibold text-text-primary">Remitter</h3>
             <div className="grid gap-4 md:grid-cols-2">

@@ -56,6 +56,8 @@ export const useAvailableAdvances = (
         params.transactionDate &&
         params.paymentMethod
       ),
+    staleTime: 0,
+    refetchOnMount: 'always',
   });
 
 export type OutstandingBillQueryParams = {

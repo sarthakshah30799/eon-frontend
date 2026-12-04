@@ -612,7 +612,11 @@ const VoucherFields = ({
     [additionalSettings]
   );
   const allPartyTypes = Object.values(PartyProfileTypeEnum);
-  const { data: partyResponse } = useListPartyProfiles(
+  const {
+    data: partyResponse,
+    isLoading: partiesLoading,
+    isFetching: partiesFetching,
+  } = useListPartyProfiles(
     {
       limit: 100,
       activeOnly: true,
@@ -625,7 +629,11 @@ const VoucherFields = ({
   );
   const parties = useMemo(() => partyResponse?.data ?? [], [partyResponse]);
   const selectedParty = parties.find(party => party.id === partyProfileId);
-  const { data: subledgerResponse } = useListPartyProfiles(
+  const {
+    data: subledgerResponse,
+    isLoading: subledgerPartiesLoading,
+    isFetching: subledgerPartiesFetching,
+  } = useListPartyProfiles(
     {
       limit: 100,
       activeOnly: true,
@@ -1526,6 +1534,7 @@ const VoucherFields = ({
                   label="Party Code"
                   loadOptions={optionFilter(partyOptions)}
                   defaultOptions={partyOptions}
+                  isLoading={partiesLoading || partiesFetching}
                   disabled={!entityTypeOptionId}
                 />
               )}
@@ -1606,6 +1615,7 @@ const VoucherFields = ({
                 label="Party Code"
                 loadOptions={optionFilter(partyOptions)}
                 defaultOptions={partyOptions}
+                isLoading={partiesLoading || partiesFetching}
                 disabled={!entityTypeOptionId}
               />
             )}
@@ -1888,6 +1898,9 @@ const VoucherFields = ({
                           name={`items.${index}.subledgerPartyProfileId`}
                           loadOptions={optionFilter(subledgerOptions)}
                           defaultOptions={subledgerOptions}
+                          isLoading={
+                            subledgerPartiesLoading || subledgerPartiesFetching
+                          }
                           placeholder="Sub Ledger"
                           aria-label="Sub Ledger"
                           disabled={

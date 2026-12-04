@@ -303,6 +303,7 @@ const CardRows = ({
             name={`items.${itemIndex}.cards.${row.index}.cardNumber`}
             label=""
             disabled={readOnly}
+            maxLength={issuerLength}
             placeholder={
               allowMasking
                 ? `${issuerLength} digits or mask`

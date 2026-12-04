@@ -19,6 +19,14 @@ import { useLoadBranchOptions } from '@/modules/branchProfile/hooks';
 type ChecklistAnswers = Record<string, string | boolean>;
 type DayEndAction = 'start' | 'end';
 
+const getLocalTodayDateOnly = (): string => {
+  const now = new Date();
+  const year = now.getFullYear();
+  const month = `${now.getMonth() + 1}`.padStart(2, '0');
+  const day = `${now.getDate()}`.padStart(2, '0');
+  return `${year}-${month}-${day}`;
+};
+
 const displayBusinessDate = (
   value?: string | null,
   fallback = 'the current business date'
@@ -358,7 +366,10 @@ const DayEndStartProcessForm = ({
             <div className="font-semibold">EOD Status</div>
             <div>
               {isPendingEod
-                ? `Previous day ${displayBusinessDate(openBusinessDate)} is still open`
+                ? openBusinessDate &&
+                  openBusinessDate.slice(0, 10) === getLocalTodayDateOnly()
+                  ? `Today ${displayBusinessDate(openBusinessDate)} is open`
+                  : `Previous day ${displayBusinessDate(openBusinessDate)} is still open`
                 : hasEodPending
                   ? 'Previous day is still open'
                   : 'No pending EOD'}

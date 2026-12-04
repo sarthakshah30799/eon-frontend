@@ -352,14 +352,15 @@ export const PassengerAmlVerificationModal = ({
       options?: { excludePanIdentityFields?: boolean }
     ) => {
       const mappedValues = mapPassengerSnapshotToPurchaseFormValues(snapshot);
-      const excludedFields = new Set(
-        options?.excludePanIdentityFields
-          ? PASSENGER_PASSPORT_LOOKUP_EXCLUDED_FIELDS
-          : []
-      );
+      const excludedFields = new Set<string>(['entityType']);
+      if (options?.excludePanIdentityFields) {
+        PASSENGER_PASSPORT_LOOKUP_EXCLUDED_FIELDS.forEach(field =>
+          excludedFields.add(field)
+        );
+      }
 
       for (const [fieldName, fieldValue] of Object.entries(mappedValues)) {
-        if (fieldValue === undefined || excludedFields.has(fieldName as never)) {
+        if (fieldValue === undefined || excludedFields.has(fieldName)) {
           continue;
         }
 

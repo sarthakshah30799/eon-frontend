@@ -408,6 +408,60 @@ const PurchaseFormBody = ({
     resolvedBranchId,
   ]);
 
+  const previousPartyProfileIdRef = useRef<string>(
+    String(form.getValues('partyProfileId') ?? '')
+  );
+
+  useEffect(() => {
+    const nextPartyId = String(partyProfileId ?? '').trim();
+    const prevPartyId = previousPartyProfileIdRef.current;
+
+    if (nextPartyId === prevPartyId) {
+      return;
+    }
+
+    previousPartyProfileIdRef.current = nextPartyId;
+
+    if (isReadOnly || !prevPartyId) {
+      return;
+    }
+
+    const clearOptions = {
+      shouldDirty: true,
+      shouldTouch: false,
+      shouldValidate: false,
+    } as const;
+
+    form.setValue('passengerInfoCaptured', false, clearOptions);
+    form.setValue('passengerId', '', clearOptions);
+    form.setValue('panNumber', '', clearOptions);
+    form.setValue('panHolderName', '', clearOptions);
+    form.setValue('panDob', '', clearOptions);
+    form.setValue('passportPassengerName', '', clearOptions);
+    form.setValue('passportNumber', '', clearOptions);
+    form.setValue('passportIssueAt', '', clearOptions);
+    form.setValue('passportIssueDate', '', clearOptions);
+    form.setValue('passportExpiryDate', '', clearOptions);
+    form.setValue('nationalityType', '', clearOptions);
+    form.setValue('residentStatus', '', clearOptions);
+    form.setValue('countryId', '', clearOptions);
+    form.setValue('stateId', '', clearOptions);
+    form.setValue('locationId', '', clearOptions);
+    form.setValue('city', '', clearOptions);
+    form.setValue('address1', '', clearOptions);
+    form.setValue('address2', '', clearOptions);
+    form.setValue('email', '', clearOptions);
+    form.setValue('contactNo', '', clearOptions);
+    form.setValue('panHolderRelationType', '', clearOptions);
+    form.setValue('paidByPanNumber', '', clearOptions);
+    form.setValue('paidByPanHolderName', '', clearOptions);
+    form.setValue('paidByPanDob', '', clearOptions);
+    form.setValue('gstNumber', '', clearOptions);
+    form.setValue('gstStateId', '', clearOptions);
+    form.setValue('arrivalDate', '', clearOptions);
+    form.setValue('isPep', false, clearOptions);
+  }, [form, isReadOnly, partyProfileId]);
+
   const resolvedPassengerEntityType =
     isCombinedPartyProfilePage &&
     transactionPartyProfileType === TransactionPartyProfileTypeEnum.INDIVIDUAL
@@ -2457,6 +2511,26 @@ export const PurchaseForm = ({
       onSubmit={handleFormSubmit}
       onError={errors => {
         console.warn('[PurchaseForm] submit validation failed', errors);
+        const findFirstErrorMessage = (value: unknown): string | null => {
+          if (!value || typeof value !== 'object') {
+            return null;
+          }
+          const record = value as Record<string, unknown>;
+          if (typeof record.message === 'string' && record.message.trim()) {
+            return record.message.trim();
+          }
+          for (const nested of Object.values(record)) {
+            const found = findFirstErrorMessage(nested);
+            if (found) {
+              return found;
+            }
+          }
+          return null;
+        };
+        toast.error(
+          findFirstErrorMessage(errors) ||
+            'Please fill in all required details before saving.'
+        );
       }}
       resolver={
         yupResolver(

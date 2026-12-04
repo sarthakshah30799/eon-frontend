@@ -46,6 +46,8 @@ export const useAvailableAdvances = (
           params.branchId &&
           params.asOnDate
       ),
+    staleTime: 0,
+    refetchOnMount: 'always',
   });
 
 export const useCreateAdvanceRefund = () => {
@@ -59,6 +61,9 @@ export const useCreateAdvanceRefund = () => {
       });
       void queryClient.invalidateQueries({
         queryKey: ADVANCE_ADJUSTMENT_QUERY_KEYS.all,
+      });
+      void queryClient.invalidateQueries({
+        queryKey: ['available-advances'],
       });
       toast.success(ADVANCE_REFUND_TEXT.SUCCESS_CREATED);
     },

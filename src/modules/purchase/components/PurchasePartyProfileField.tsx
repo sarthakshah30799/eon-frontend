@@ -348,6 +348,7 @@ export const PurchasePartyProfileField = ({
       </div>
 
       <SelectPartyProfiles
+        key={`${Array.isArray(partyProfileTypes) ? partyProfileTypes.join(',') : (partyProfileTypes ?? 'all')}-${partyProfileId || 'none'}`}
         open={open && !isBranchMissing}
         types={partyProfileTypes}
         selectable

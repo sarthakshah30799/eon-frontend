@@ -41,6 +41,7 @@ export const useOutstandingSales = (
         counterId: params.counterId!,
         partyProfileId: params.partyProfileId!,
         asOnDate: params.asOnDate!,
+        panNumber: params.panNumber!,
         search: params.search,
         limit: params.limit ?? 100,
         offset: params.offset ?? 0,
@@ -51,8 +52,12 @@ export const useOutstandingSales = (
         params.branchId &&
           params.counterId &&
           params.partyProfileId &&
-          params.asOnDate
+          params.asOnDate &&
+          params.panNumber &&
+          /^[A-Z]{5}[0-9]{4}[A-Z]$/i.test(params.panNumber.trim())
       ),
+    staleTime: 0,
+    refetchOnMount: 'always',
   });
 
 export const useAvailableAdvancesForAdjustment = (
@@ -91,6 +96,12 @@ export const useCreateAdvanceAdjustment = () => {
       });
       void queryClient.invalidateQueries({
         queryKey: ADVANCE_REFUND_QUERY_KEYS.all,
+      });
+      void queryClient.invalidateQueries({
+        queryKey: ['available-advances'],
+      });
+      void queryClient.invalidateQueries({
+        queryKey: ['outstanding-bills'],
       });
       toast.success(ADVANCE_ADJUSTMENT_TEXT.SUCCESS_CREATED);
     },

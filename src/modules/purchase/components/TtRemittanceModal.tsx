@@ -12,6 +12,7 @@ import {
 } from '@/components/forms';
 import { Button, Modal } from '@/components/ui';
 import { CategoryOptionCodeEnum } from '@/types/categoryOptionTypes';
+import { scrollToFirstFormError } from '@/utils';
 import type { IPurchaseTtRemittanceFormValues } from '../types/purchaseTypes';
 import {
   createEmptyTtRemittanceValues,
@@ -89,24 +90,25 @@ export const TtRemittanceModal = ({
     }
   }, [form, initialValues, open]);
 
-  const handleSubmit = form.handleSubmit(
-    values => {
-      const normalized = normalizeTtRemittanceFormValues(values);
-      if (!isTtRemittanceComplete(normalized)) return;
-      onConfirm(normalized);
-      onOpenChange(false);
-    },
-    errors => {
-      const firstError = Object.values(errors).find(
-        err => typeof err?.message === 'string' && err.message.trim()
-      );
-      toast.error(
-        typeof firstError?.message === 'string' && firstError.message.trim()
-          ? firstError.message.trim()
-          : 'Please fill in all required TT remittance details.'
-      );
-    }
-  );
+  const handleFormSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.stopPropagation();
+    const formElement = event.currentTarget;
+    await form.handleSubmit(
+      values => {
+        const normalized = normalizeTtRemittanceFormValues(values);
+        if (!isTtRemittanceComplete(normalized)) return;
+        onConfirm(normalized);
+        onOpenChange(false);
+      },
+      errors => {
+        const firstError = scrollToFirstFormError(errors, formElement);
+        toast.error(
+          firstError?.message ||
+            'Please fill in all required TT remittance details.'
+        );
+      }
+    )(event);
+  };
 
   return (
     <Modal
@@ -117,13 +119,7 @@ export const TtRemittanceModal = ({
       size="xl"
     >
       <FormProvider {...form}>
-        <form
-          className="space-y-6"
-          onSubmit={event => {
-            event.stopPropagation();
-            void handleSubmit(event);
-          }}
-        >
+        <form className="space-y-6" onSubmit={handleFormSubmit}>
           <section className="space-y-3">
             <h3 className="text-sm font-semibold text-text-primary">Remitter</h3>
             <div className="grid gap-4 md:grid-cols-2">

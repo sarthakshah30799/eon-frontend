@@ -432,7 +432,7 @@ export const FormFieldSelect = ({
   };
 
   return (
-    <div className="space-y-2">
+    <div className="space-y-2" data-field-name={name}>
       <AsyncSelect
         label={label}
         placeholder={placeholder}

@@ -90,12 +90,12 @@ const signedDecimalStringSchema = yup
 
 export const createPurchaseTransactionSchema = (transactionType: TransactionType) =>
   yup.object({
-    currencyId: yup.string().trim().required('Currency is required'),
-    currencyCode: yup.string().trim().default(''),
-    currencyName: yup.string().trim().default(''),
     productId: yup.string().trim().required('Product is required'),
     productCode: yup.string().trim().default(''),
     productDescription: yup.string().trim().default(''),
+    currencyId: yup.string().trim().required('Currency is required'),
+    currencyCode: yup.string().trim().default(''),
+    currencyName: yup.string().trim().default(''),
     maintainBlankStockOfProduct: yup.boolean().default(true),
     hasIssuerLinks: yup.boolean().default(false),
     quantity: quantityStringSchema.test(
@@ -462,10 +462,6 @@ export const createPurchaseFormSchema = (
     branchId: yup.string().trim().required('Branch is required'),
     branchSnapshot: yup.mixed().nullable().default(null),
     counterId: yup.string().trim().required('Counter is required'),
-    transactionDate: yup
-      .string()
-      .trim()
-      .required('Transaction date is required'),
     transactionType: yup
       .mixed<(typeof TransactionTypeEnum)[keyof typeof TransactionTypeEnum]>()
       .oneOf(Object.values(TransactionTypeEnum))
@@ -474,22 +470,6 @@ export const createPurchaseFormSchema = (
       .mixed<(typeof TradeModeEnum)[keyof typeof TradeModeEnum]>()
       .oneOf(Object.values(TradeModeEnum))
       .default(TradeModeEnum.BULK),
-    partyProfileId: yup.string().trim().required('Party profile is required'),
-    partyProfileCode: yup.string().trim().default(''),
-    partyProfileName: yup.string().trim().default(''),
-    partyProfileEmail: yup.string().trim().default(''),
-    partyProfilePhoneNo: yup.string().trim().default(''),
-    partyProfileAddress1: yup.string().trim().default(''),
-    partyProfileAddress2: yup.string().trim().default(''),
-    partyProfileAddress3: yup.string().trim().default(''),
-    partyProfileCity: yup.string().trim().default(''),
-    partyProfilePinCode: yup.string().trim().default(''),
-    partyProfilePanNo: yup.string().trim().default(''),
-    partyProfileGstNo: yup.string().trim().default(''),
-    partyProfileGstStateName: yup.string().trim().default(''),
-    partyProfileStateName: yup.string().trim().default(''),
-    partyProfileContactName: yup.string().trim().default(''),
-    partyProfileApplyTax: yup.boolean().default(false),
     transactionPartyProfileType: yup
       .mixed<
         | (typeof TransactionPartyProfileTypeEnum)[keyof typeof TransactionPartyProfileTypeEnum]
@@ -511,6 +491,26 @@ export const createPurchaseFormSchema = (
         then: schema => schema.required('Purpose is required'),
         otherwise: schema => schema.default(''),
       }),
+    transactionDate: yup
+      .string()
+      .trim()
+      .required('Transaction date is required'),
+    partyProfileId: yup.string().trim().required('Party profile is required'),
+    partyProfileCode: yup.string().trim().default(''),
+    partyProfileName: yup.string().trim().default(''),
+    partyProfileEmail: yup.string().trim().default(''),
+    partyProfilePhoneNo: yup.string().trim().default(''),
+    partyProfileAddress1: yup.string().trim().default(''),
+    partyProfileAddress2: yup.string().trim().default(''),
+    partyProfileAddress3: yup.string().trim().default(''),
+    partyProfileCity: yup.string().trim().default(''),
+    partyProfilePinCode: yup.string().trim().default(''),
+    partyProfilePanNo: yup.string().trim().default(''),
+    partyProfileGstNo: yup.string().trim().default(''),
+    partyProfileGstStateName: yup.string().trim().default(''),
+    partyProfileStateName: yup.string().trim().default(''),
+    partyProfileContactName: yup.string().trim().default(''),
+    partyProfileApplyTax: yup.boolean().default(false),
     agentProfileId: yup.string().trim().default(''),
     agentProfileCode: yup.string().trim().default(''),
     agentProfileName: yup.string().trim().default(''),

@@ -148,7 +148,10 @@ export const TourPassengerModal = ({
         <form
           id="tour-passenger-data-form"
           className="space-y-4"
-          onSubmit={event => void handleSave(event)}
+          onSubmit={event => {
+            event.stopPropagation();
+            void handleSave(event);
+          }}
         >
           <FileUploader
             label={TOUR_PASSENGER_TEXT.upload}

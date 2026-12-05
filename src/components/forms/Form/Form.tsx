@@ -8,6 +8,7 @@ import {
   type Resolver,
 } from 'react-hook-form';
 import { FormFooter } from '@/components/ui';
+import { scrollToFirstFormError } from '@/utils';
 
 interface FormProps<TFieldValues extends FieldValues = FieldValues> {
   children: React.ReactNode;
@@ -47,12 +48,16 @@ export const Form = <TFieldValues extends FieldValues = FieldValues>({
     resolver,
     defaultValues,
     mode,
+    shouldFocusError: false,
   });
 
-  const handleSubmit = form.handleSubmit(onSubmit, onError);
   const handleFormSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.stopPropagation();
-    await handleSubmit(event);
+    const formElement = event.currentTarget;
+    await form.handleSubmit(onSubmit, (errors, submitEvent) => {
+      scrollToFirstFormError(errors, formElement);
+      onError?.(errors, submitEvent);
+    })(event);
   };
 
   return (

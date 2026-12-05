@@ -289,9 +289,18 @@ export const PurchasePartyProfileField = ({
     setSelectedProfileForWarning(null);
   };
 
+  const partyProfileError =
+    typeof form.formState.errors.partyProfileId?.message === 'string'
+      ? form.formState.errors.partyProfileId.message
+      : undefined;
+  const passengerInfoError =
+    typeof form.formState.errors.passengerInfoCaptured?.message === 'string'
+      ? form.formState.errors.passengerInfoCaptured.message
+      : undefined;
+
   return (
     <>
-      <div className="space-y-2">
+      <div className="space-y-2" data-field-name="partyProfileId">
         <EntityPickerField
           label="Party Profile"
           value={partyProfileDisplayValue}
@@ -305,19 +314,31 @@ export const PurchasePartyProfileField = ({
           disabled={isPickerDisabled}
           helperText="Choose a party profile for this transaction."
         />
+        {partyProfileError ? (
+          <p role="alert" className="mt-1 text-sm text-error-600">
+            {partyProfileError}
+          </p>
+        ) : null}
 
         {showPassengerAction ? (
-          <Button
-            type="button"
-            variant={passengerInfoCaptured ? 'secondary' : 'default'}
-            className="w-full shadow-sm transition-transform duration-200 hover:-translate-y-0.5"
-            disabled={isPassengerActionDisabled}
-            onClick={() => {
-              onAddPassengerInfo?.();
-            }}
-          >
-            {passengerInfoCaptured ? 'Edit Passenger Info' : 'Passenger Info'}
-          </Button>
+          <div data-field-name="passengerInfoCaptured">
+            <Button
+              type="button"
+              variant={passengerInfoCaptured ? 'secondary' : 'default'}
+              className="w-full shadow-sm transition-transform duration-200 hover:-translate-y-0.5"
+              disabled={isPassengerActionDisabled}
+              onClick={() => {
+                onAddPassengerInfo?.();
+              }}
+            >
+              {passengerInfoCaptured ? 'Edit Passenger Info' : 'Passenger Info'}
+            </Button>
+            {passengerInfoError ? (
+              <p role="alert" className="mt-1 text-sm text-error-600">
+                {passengerInfoError}
+              </p>
+            ) : null}
+          </div>
         ) : null}
 
         {passengerInfoCaptured ? (

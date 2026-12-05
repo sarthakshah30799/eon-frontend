@@ -11,6 +11,7 @@ import { useFormContext, useWatch } from 'react-hook-form';
 import { yupResolver } from '@hookform/resolvers/yup';
 import { useQuery } from '@tanstack/react-query';
 import { toast } from 'react-hot-toast';
+import { getFirstFormError } from '@/utils';
 import { Button, CardSection } from '@/components/ui';
 import {
   Form,
@@ -344,10 +345,7 @@ const PurchaseFormBody = ({
       shouldValidate: false,
     } as const;
 
-    form.setValue('partyProfileId', '', {
-      ...clearOptions,
-      shouldValidate: true,
-    });
+    form.setValue('partyProfileId', '', clearOptions);
     form.setValue('partyProfileCode', '', clearOptions);
     form.setValue('partyProfileName', '', clearOptions);
     form.setValue('partyProfileEmail', '', clearOptions);
@@ -363,10 +361,7 @@ const PurchaseFormBody = ({
     form.setValue('partyProfileStateName', '', clearOptions);
     form.setValue('partyProfileContactName', '', clearOptions);
     form.setValue('partyProfileApplyTax', false, clearOptions);
-    form.setValue('agentProfileId', '', {
-      ...clearOptions,
-      shouldValidate: true,
-    });
+    form.setValue('agentProfileId', '', clearOptions);
     form.setValue('agentProfileCode', '', clearOptions);
     form.setValue('agentProfileName', '', clearOptions);
     form.setValue(
@@ -374,15 +369,15 @@ const PurchaseFormBody = ({
       isCombinedPartyProfilePage
         ? TransactionPartyProfileTypeEnum.CORPORATE
         : '',
-      {
-        ...clearOptions,
-        shouldValidate: true,
-      }
+      clearOptions
     );
-    form.setValue('purposeId', '', {
-      ...clearOptions,
-      shouldValidate: true,
-    });
+    form.setValue('purposeId', '', clearOptions);
+    form.clearErrors([
+      'partyProfileId',
+      'agentProfileId',
+      'transactionPartyProfileType',
+      'purposeId',
+    ]);
     form.setValue('passengerInfoCaptured', false, clearOptions);
     form.setValue('passengerId', '', clearOptions);
     form.setValue(
@@ -1648,9 +1643,10 @@ const PurchaseFormBody = ({
                 });
                 form.setValue('purposeId', '', {
                   shouldDirty: true,
-                  shouldTouch: true,
-                  shouldValidate: true,
+                  shouldTouch: false,
+                  shouldValidate: false,
                 });
+                form.clearErrors('purposeId');
               }}
             />
             <FormFieldPurposeSelect
@@ -2403,8 +2399,83 @@ export const PurchaseForm = ({
     [draftDocuments]
   );
 
+  const previewWaitersRef = useRef<Array<() => void>>([]);
+  const latestSubmitGuardRef = useRef({
+    isTransactionPreviewLoading,
+    isPurchaseRuleBlocked,
+    isCreditBlocked,
+    requiresCdfDeclaration,
+    hasCdfDeclaration,
+    purchaseRuleMeta,
+  });
+
+  useEffect(() => {
+    latestSubmitGuardRef.current = {
+      isTransactionPreviewLoading,
+      isPurchaseRuleBlocked,
+      isCreditBlocked,
+      requiresCdfDeclaration,
+      hasCdfDeclaration,
+      purchaseRuleMeta,
+    };
+
+    if (!isTransactionPreviewLoading && previewWaitersRef.current.length > 0) {
+      const waiters = previewWaitersRef.current.splice(0);
+      waiters.forEach(resolve => resolve());
+    }
+  }, [
+    hasCdfDeclaration,
+    isCreditBlocked,
+    isPurchaseRuleBlocked,
+    isTransactionPreviewLoading,
+    purchaseRuleMeta,
+    requiresCdfDeclaration,
+  ]);
+
+  const waitForTransactionPreviews = () =>
+    new Promise<void>(resolve => {
+      if (!latestSubmitGuardRef.current.isTransactionPreviewLoading) {
+        resolve();
+        return;
+      }
+      let settled = false;
+      const done = () => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timeoutId);
+        resolve();
+      };
+      const timeoutId = setTimeout(done, 15000);
+      previewWaitersRef.current.push(done);
+    });
+
   const handleFormSubmit = async (values: IPurchaseFormValues) => {
-    if (requiresCdfDeclaration && !cdfDeclarationValues) {
+    if (latestSubmitGuardRef.current.isTransactionPreviewLoading) {
+      await waitForTransactionPreviews();
+    }
+
+    const guard = latestSubmitGuardRef.current;
+    if (guard.isPurchaseRuleBlocked) {
+      const blockingMessage =
+        guard.purchaseRuleMeta.blockingReasons[0] ||
+        guard.purchaseRuleMeta.blockingReason ||
+        PURCHASE_RULE_TEXT.failedFallback;
+      toast.error(blockingMessage);
+      return;
+    }
+
+    if (guard.isCreditBlocked) {
+      toast.error(PURCHASE_CREDIT_TEXT.failedFallback);
+      return;
+    }
+
+    if (guard.requiresCdfDeclaration && !guard.hasCdfDeclaration) {
+      toast.error(
+        PURCHASE_RULE_TEXT.cdfRequired(
+          guard.purchaseRuleMeta.cdfThresholdAmount,
+          guard.purchaseRuleMeta.referenceCurrencyCode
+        )
+      );
       return;
     }
 
@@ -2511,24 +2582,9 @@ export const PurchaseForm = ({
       onSubmit={handleFormSubmit}
       onError={errors => {
         console.warn('[PurchaseForm] submit validation failed', errors);
-        const findFirstErrorMessage = (value: unknown): string | null => {
-          if (!value || typeof value !== 'object') {
-            return null;
-          }
-          const record = value as Record<string, unknown>;
-          if (typeof record.message === 'string' && record.message.trim()) {
-            return record.message.trim();
-          }
-          for (const nested of Object.values(record)) {
-            const found = findFirstErrorMessage(nested);
-            if (found) {
-              return found;
-            }
-          }
-          return null;
-        };
+        const firstError = getFirstFormError(errors);
         toast.error(
-          findFirstErrorMessage(errors) ||
+          firstError?.message ||
             'Please fill in all required details before saving.'
         );
       }}
@@ -2552,7 +2608,6 @@ export const PurchaseForm = ({
         isSubmitDisabled:
           isPurchaseRuleBlocked ||
           isCreditBlocked ||
-          isTransactionPreviewLoading ||
           isTransactionDateBlocked ||
           (requiresCdfDeclaration && !hasCdfDeclaration),
         submitMessage: submitMessage || undefined,

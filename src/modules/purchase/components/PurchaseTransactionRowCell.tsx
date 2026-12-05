@@ -1155,6 +1155,7 @@ export const PurchaseTransactionRowCell = ({
           />
         </div>
         <div
+          data-field-name={fieldPath('currencyId')}
           className={`min-w-0 basis-[46%] sm:basis-[31%] md:basis-[18%] lg:basis-0 lg:flex-1 ${currencyCode ? 'lg:max-w-[60px]' : ''}`}
         >
           <EntityPickerField
@@ -1176,6 +1177,21 @@ export const PurchaseTransactionRowCell = ({
             }
             buttonPosition="bottom"
           />
+          {typeof (
+            form.formState.errors.transactions?.[rowIndex] as
+              | { currencyId?: { message?: string } }
+              | undefined
+          )?.currencyId?.message === 'string' ? (
+            <p role="alert" className="mt-1 text-sm text-error-600">
+              {
+                (
+                  form.formState.errors.transactions?.[rowIndex] as {
+                    currencyId?: { message?: string };
+                  }
+                ).currencyId?.message
+              }
+            </p>
+          ) : null}
         </div>
         {showIssuerField ? (
           <div className="min-w-0 basis-[46%] sm:basis-[31%] md:basis-[18%] lg:basis-0 lg:flex-1">
